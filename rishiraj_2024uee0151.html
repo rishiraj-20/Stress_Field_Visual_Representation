@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRESS FIELD — RISHIRAJ MISHRA / 2024UEE0151</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #030308;
+    --c1: #0800ff;
+    --c2: #e1ff00;
+    --c3: #00d5ff;
+    --c4: #f755cf;
+    --text: #e6eef0d9;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    cursor: none;
+  }
+
+  /* custom cursor */
+  #cursor {
+    position: fixed;
+    width: 14px; height: 14px;
+    background: var(--c1);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    mix-blend-mode: exclusion;
+    transition: transform 0.15s ease;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--c2);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.25s ease;
+    mix-blend-mode: exclusion;
+  }
+
+  header {
+    position: relative;
+    padding: 28px 40px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 10;
+  }
+
+  .title-block .big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 9vw, 120px);
+    line-height: 0.88;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, var(--c1) 0%, var(--c3) 50%, var(--c2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .title-block .sub {
+    font-size: 11px;
+    color: #666;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .id-block {
+    text-align: right;
+    font-size: 20px;
+    color: #444;
+    letter-spacing: 0.12em;
+    line-height: 1.8;
+    padding-top: 8px;
+  }
+  .id-block span { color: var(--c2); }
+
+  /* main layout */
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-rows: 1fr;
+    height: calc(100vh - 100px);
+    gap: 0;
+    padding: 20px 40px 30px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    border: 1px solid #111;
+  }
+
+  /* grain overlay */
+  .canvas-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 5;
+    mix-blend-mode: overlay;
+  }
+
+  #mainCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* panel */
+  .panel {
+    background: #07070f;
+    border-left: 1px solid #111;
+    display: flex;
+    flex-direction: column;
+    padding: 30px 28px;
+    gap: 4px;
+  }
+
+  .panel-section {
+    border-bottom: 1px solid #0f0f1a;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel-label {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 16px;
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .slider-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .slider-name {
+    font-size: 13px;
+    color: #bbb;
+    letter-spacing: 0.08em;
+  }
+
+  .slider-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  input[type=range] {
+    width: 100%;
+    height: 2px;
+    background: #1a1a2e;
+    outline: none;
+    border-radius: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  input[type=range]:hover::-webkit-slider-thumb {
+    transform: scale(1.6);
+  }
+  #sx::-webkit-slider-thumb { background: var(--c1); }
+  #sy::-webkit-slider-thumb { background: var(--c2); }
+  #txy::-webkit-slider-thumb { background: var(--c3); }
+  #theta::-webkit-slider-thumb { background: var(--c4); }
+
+  #sx { accent-color: var(--c1); }
+  #sy { accent-color: var(--c2); }
+  #txy { accent-color: var(--c3); }
+  #theta { accent-color: var(--c4); }
+
+  .v-sx { color: var(--c1); }
+  .v-sy { color: var(--c2); }
+  .v-txy { color: var(--c3); }
+  .v-theta { color: var(--c4); }
+
+  /* results */
+  .results {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .result-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .result-key {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: #aaa;
+    text-transform: uppercase;
+  }
+
+  .result-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--c2), var(--c4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .mode-toggle {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .mode-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid #333;
+    background: none;
+    color: #888;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-btn:hover { border-color: #666; color: #ccc; }
+  .mode-btn.active { border-color: var(--c1); color: var(--c1); }
+
+  .hint {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 0.1em;
+    margin-top: auto;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<header>
+  <div class="title-block">
+    <div class="big">STRESS<br>FIELD</div>
+    <div class="sub">Mohr's Circle — Abstract Visualisation</div>
+  </div>
+  <div class="id-block">
+    <span>RISHIRAJ MISHRA</span><br>
+    Electrical Engineering<br>
+    2024UEE0151
+  </div>
+</header>
+
+<div class="stage">
+  <div class="canvas-wrap">
+    <canvas id="mainCanvas"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="panel-section">
+      <div class="panel-label">Stress Inputs</div>
+      <div class="slider-row">
+        <div class="slider-item">
+          <div class="slider-head">
+            <span class="slider-name">σx — Normal X</span>
+            <span class="slider-val v-sx" id="sxVal">50</span>
+          </div>
+          <input type="range" min="-1000" max="1000" value="50" id="sx">
+        </div>
+        <div class="slider-item">
+          <div class="slider-head">
+            <span class="slider-name">σy — Normal Y</span>
+            <span class="slider-val v-sy" id="syVal">20</span>
+          </div>
+          <input type="range" min="-1000" max="1000" value="20" id="sy">
+        </div>
+        <div class="slider-item">
+          <div class="slider-head">
+            <span class="slider-name">τxy — Shear</span>
+            <span class="slider-val v-txy" id="txyVal">30</span>
+          </div>
+          <input type="range" min="-1000" max="1000" value="30" id="txy">
+        </div>
+        <div class="slider-item">
+          <div class="slider-head">
+            <span class="slider-name">θ — Plane Angle</span>
+            <span class="slider-val v-theta" id="thetaVal">0°</span>
+          </div>
+          <input type="range" min="0" max="180" value="0" id="theta">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-label">Visual Mode</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="mohr">Mohr</button>
+        <button class="mode-btn" data-mode="field">Field</button>
+        <button class="mode-btn" data-mode="fracture">Fracture</button>
+        <button class="mode-btn" data-mode="plasma">Plasma</button>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="panel-label">Computed Values</div>
+      <div class="result-row">
+        <span class="result-key">Transformed Normal σ'</span>
+        <span class="result-val" id="rSigma">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Transformed Shear τ'</span>
+        <span class="result-val" id="rTau">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Principal Stresses σ₁, σ₂</span>
+        <span class="result-val" id="rPrincipal">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Max Shear Stress</span>
+        <span class="result-val" id="rMaxShear">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Mohr Circle Radius R</span>
+        <span class="result-val" id="rRadius">—</span>
+      </div>
+    </div>
+
+    <div class="hint">
+      DRAG ON CANVAS<br>
+      TO ROTATE PLANE
+    </div>
+  </div>
+</div>
+
+<script>
+// ── cursor ──────────────────────────────────────────────
+const cur = document.getElementById('cursor');
+const curR = document.getElementById('cursor-ring');
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=(mx-7)+'px'; cur.style.top=(my-7)+'px';
+  curR.style.left=(mx-18)+'px'; curR.style.top=(my-18)+'px';
+});
+
+// ── canvas setup ────────────────────────────────────────
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize(){
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  draw();
+}
+window.addEventListener('resize', resize);
+
+// ── state ───────────────────────────────────────────────
+const sliders = {
+  sx: document.getElementById('sx'),
+  sy: document.getElementById('sy'),
+  txy: document.getElementById('txy'),
+  theta: document.getElementById('theta')
+};
+let mode = 'mohr';
+let t = 0; // animation time
+let animId;
+
+function getVals(){
+  return {
+    sxv: +sliders.sx.value,
+    syv: +sliders.sy.value,
+    txyv: +sliders.txy.value,
+    th: +sliders.theta.value * Math.PI / 180
+  };
+}
+
+function calc(){
+  const {sxv,syv,txyv,th} = getVals();
+  const avg = (sxv+syv)/2;
+  const R = Math.sqrt(((sxv-syv)/2)**2 + txyv**2);
+  const sigma = avg + ((sxv-syv)/2)*Math.cos(2*th) + txyv*Math.sin(2*th);
+  const tau = -((sxv-syv)/2)*Math.sin(2*th) + txyv*Math.cos(2*th);
+  return {avg, R, sigma, tau, sxv, syv, txyv, th};
+}
+
+function updateResults(){
+  const {avg,R,sigma,tau} = calc();
+  document.getElementById('rSigma').textContent = sigma.toFixed(2);
+  document.getElementById('rTau').textContent = tau.toFixed(2);
+  document.getElementById('rPrincipal').textContent = `${(avg+R).toFixed(1)}, ${(avg-R).toFixed(1)}`;
+  document.getElementById('rMaxShear').textContent = R.toFixed(2);
+  document.getElementById('rRadius').textContent = R.toFixed(2);
+}
+
+// ── drawing modes ────────────────────────────────────────
+
+function drawMohr(){
+  const W=canvas.width, H=canvas.height;
+  const {avg,R,sigma,tau,sxv,syv,txyv} = calc();
+
+  ctx.clearRect(0,0,W,H);
+
+  const cx=W/2, cy=H/2;
+  const maxR = Math.max(R,1);
+  const scale = Math.min(W,H)/2 * 0.72 / (Math.abs(avg)+maxR+30);
+
+  // background gradient
+  const bg = ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.7);
+  bg.addColorStop(0,'#0d0d1f');
+  bg.addColorStop(1,'#030308');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+
+  // animated concentric rings (decorative)
+  for(let i=1;i<=6;i++){
+    const rr = R*scale*i*0.5 + Math.sin(t*0.4+i)*4;
+    ctx.beginPath();
+    ctx.arc(cx+avg*scale,cy,rr,0,Math.PI*2);
+    ctx.strokeStyle = `hsla(${180+i*20},100%,60%,${0.04})`;
+    ctx.lineWidth=1;
+    ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle='#1a1a2e';
+  ctx.lineWidth=1;
+  for(let gx=0;gx<W;gx+=40){ ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke(); }
+  for(let gy=0;gy<H;gy+=40){ ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke(); }
+
+  ctx.strokeStyle='#1e1e3a';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(W,cy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,H);ctx.stroke();
+
+  // axis labels
+  ctx.font='12px Bebas Neue';
+  ctx.fillStyle='#2a2a4a';
+  ctx.fillText('σ →',W-50,cy-8);
+  ctx.fillText('τ',cx+8,20);
+
+  // Mohr circle — glowing
+  const grad = ctx.createLinearGradient(
+    cx+avg*scale-R*scale,cy, cx+avg*scale+R*scale,cy
+  );
+  grad.addColorStop(0,'#ff2d6b');
+  grad.addColorStop(0.5,'#ffe100');
+  grad.addColorStop(1,'#00ffe1');
+
+  ctx.shadowColor='#00ffe1';
+  ctx.shadowBlur=25;
+  ctx.strokeStyle=grad;
+  ctx.lineWidth=2.5;
+  ctx.beginPath();
+  ctx.arc(cx+avg*scale,cy,R*scale,0,Math.PI*2);
+  ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // center dot
+  ctx.fillStyle='#ffe10088';
+  ctx.beginPath();
+  ctx.arc(cx+avg*scale,cy,4,0,Math.PI*2);
+  ctx.fill();
+
+  // diameter line (σx,τxy) to (σy,-τxy)
+  const px1=cx+sxv*scale, py1=cy-txyv*scale;
+  const px2=cx+syv*scale, py2=cy+txyv*scale;
+  ctx.strokeStyle='#ffffff11';
+  ctx.lineWidth=1;
+  ctx.setLineDash([4,6]);
+  ctx.beginPath();ctx.moveTo(px1,py1);ctx.lineTo(px2,py2);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // point A (σx,τxy)
+  ctx.fillStyle='#ff2d6b';
+  ctx.shadowColor='#ff2d6b'; ctx.shadowBlur=14;
+  ctx.beginPath();ctx.arc(px1,py1,6,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+
+  // point B (σy,-τxy)
+  ctx.fillStyle='#00ffe1';
+  ctx.shadowColor='#00ffe1'; ctx.shadowBlur=14;
+  ctx.beginPath();ctx.arc(px2,py2,6,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+
+  // rotated point P
+  const ppx=cx+sigma*scale, ppy=cy-tau*scale;
+  ctx.fillStyle='#ffe100';
+  ctx.shadowColor='#ffe100'; ctx.shadowBlur=22;
+  ctx.beginPath();ctx.arc(ppx,ppy,9,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+
+  // radial line from center to P
+  ctx.strokeStyle='#ffe10055';
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx+avg*scale,cy);ctx.lineTo(ppx,ppy);ctx.stroke();
+
+  // principal stress markers
+  const s1=cx+(avg+R)*scale, s2=cx+(avg-R)*scale;
+  [s1,s2].forEach((px,i)=>{
+    ctx.strokeStyle=i===0?'#a855f7':'#ff2d6b';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px,cy-12);ctx.lineTo(px,cy+12);ctx.stroke();
+  });
+
+  // labels
+  ctx.font='700 11px Space Mono';
+  ctx.fillStyle='#ff2d6b88';
+  ctx.fillText(`A(σx,τxy)`,px1+10,py1);
+  ctx.fillStyle='#00ffe188';
+  ctx.fillText(`B(σy,-τxy)`,px2+10,py2);
+  ctx.fillStyle='#ffe100cc';
+  ctx.fillText(`P`,ppx+12,ppy-4);
+}
+
+function drawField(){
+  const W=canvas.width, H=canvas.height;
+  const {avg,R,sigma,tau,th} = calc();
+  const img = ctx.createImageData(W,H);
+  const d=img.data;
+  const cx=W/2,cy=H/2;
+  const sc=Math.min(W,H)/500;
+
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const nx=(x-cx)*0.008/sc;
+      const ny=(cy-y)*0.008/sc;
+      const angle=Math.atan2(ny,nx);
+      const dist=Math.sqrt(nx*nx+ny*ny);
+
+      const phi=angle+th+t*0.3;
+      const s=Math.sin(phi*2)*Math.cos(dist*1.2-t*0.5)*avg/100;
+      const sh=Math.cos(phi*3)*Math.sin(dist*0.8+t*0.4)*R/100;
+
+      const r=Math.floor(128+s*120+Math.sin(t+dist)*10);
+      const g=Math.floor(80+sh*80+Math.cos(t*1.3+angle)*20);
+      const b=Math.floor(180+s*60-sh*90);
+
+      const i=(y*W+x)*4;
+      d[i]=Math.max(0,Math.min(255,r));
+      d[i+1]=Math.max(0,Math.min(255,g));
+      d[i+2]=Math.max(0,Math.min(255,b));
+      d[i+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+
+  // overlay mohr circle ghost
+  ctx.globalAlpha=0.3;
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=1.5;
+  const scale=Math.min(W,H)/2*0.6/(Math.max(Math.abs(avg)+R,1));
+  ctx.beginPath();
+  ctx.arc(cx+avg*scale,cy,R*scale,0,Math.PI*2);
+  ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function drawFracture(){
+  const W=canvas.width, H=canvas.height;
+  const {avg,R,sigma,tau,th} = calc();
+  ctx.clearRect(0,0,W,H);
+
+  // black bg
+  ctx.fillStyle='#02020a';
+  ctx.fillRect(0,0,W,H);
+
+  const cx=W/2,cy=H/2;
+  const lines=Math.floor(80+R*0.6);
+  const spd=0.015;
+
+  for(let i=0;i<lines;i++){
+    const a=((i/lines)*Math.PI*2+t*spd*(i%3===0?1:-0.5)+th*2);
+    const r0=20+i*1.2;
+    const r1=r0+40+Math.sin(t*0.6+i*0.4)*30+R*0.3;
+
+    const hue=(i/lines*360 + t*10 + avg*1.5)%360;
+    const lum=40+Math.abs(sigma)/200*30;
+
+    ctx.strokeStyle=`hsla(${hue},100%,${lum}%,${0.6-i/lines*0.5})`;
+    ctx.lineWidth=0.8+Math.abs(tau)/200*1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*r0, cy+Math.sin(a)*r0);
+    ctx.lineTo(cx+Math.cos(a)*r1, cy+Math.sin(a)*r1);
+    ctx.stroke();
+  }
+
+  // central burst
+  const bGrad=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.8+10);
+  bGrad.addColorStop(0,'rgba(255,225,0,0.3)');
+  bGrad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=bGrad;
+  ctx.beginPath();
+  ctx.arc(cx,cy,R*0.8+10,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawPlasma(){
+  const W=canvas.width, H=canvas.height;
+  const {avg,R,sigma,tau} = calc();
+  const img=ctx.createImageData(W,H);
+  const d=img.data;
+
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const nx=x/W, ny=y/H;
+      const v =
+        Math.sin(nx*10*Math.abs(sigma)/50+t) +
+        Math.sin(ny*10*Math.abs(tau)/50+t*1.1) +
+        Math.sin((nx+ny)*8*R/80+t*0.7) +
+        Math.sin(Math.sqrt((nx-0.5)**2+(ny-0.5)**2)*12+t*1.3+avg/50);
+
+      const norm=(v+4)/8;
+      const hue=(norm*360+avg+t*20)%360;
+      const sat=70+R/200*30;
+      const lum=30+norm*40;
+
+      // HSL to RGB
+      const [rr,gg,bb]=hsl(hue,sat,lum);
+      const i=(y*W+x)*4;
+      d[i]=rr; d[i+1]=gg; d[i+2]=bb; d[i+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function hsl(h,s,l){
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12;
+  const a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  return [Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)];
+}
+
+// ── animation loop ───────────────────────────────────────
+function draw(){
+  t+=0.016;
+  if(mode==='mohr') drawMohr();
+  else if(mode==='field') drawField();
+  else if(mode==='fracture') drawFracture();
+  else if(mode==='plasma') drawPlasma();
+  updateResults();
+  animId=requestAnimationFrame(draw);
+}
+
+// ── drag-to-rotate ───────────────────────────────────────
+let dragging=false;
+canvas.addEventListener('mousedown',()=>dragging=true);
+window.addEventListener('mouseup',()=>dragging=false);
+canvas.addEventListener('mousemove',e=>{
+  if(!dragging)return;
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left;
+  const y=e.clientY-rect.top;
+  const {avg,R}=calc();
+  const scale=Math.min(canvas.width,canvas.height)/2*0.72/(Math.abs(avg)+Math.max(R,1)+30);
+  const cx=canvas.width/2+avg*scale;
+  const cy=canvas.height/2;
+  const angle=Math.atan2(cy-y,x-cx);
+  let deg=(angle/2*180/Math.PI+360)%180;
+  sliders.theta.value=deg;
+  document.getElementById('thetaVal').textContent=Math.round(deg)+'°';
+});
+
+// ── controls ─────────────────────────────────────────────
+sliders.sx.addEventListener('input',()=>{
+  document.getElementById('sxVal').textContent=sliders.sx.value;
+});
+sliders.sy.addEventListener('input',()=>{
+  document.getElementById('syVal').textContent=sliders.sy.value;
+});
+sliders.txy.addEventListener('input',()=>{
+  document.getElementById('txyVal').textContent=sliders.txy.value;
+});
+sliders.theta.addEventListener('input',()=>{
+  document.getElementById('thetaVal').textContent=sliders.theta.value+'°';
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    mode=btn.dataset.mode;
+  });
+});
+
+resize();
+draw();
+</script>
+</body>
+</html>
